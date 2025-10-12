@@ -24,6 +24,8 @@ type IDConstructor struct {
 	nodeShift      uint8
 }
 
+var _ SIDConstructor = (*IDConstructor)(nil)
+
 // NewDefaultIDConstructor will return a constructor wil format as:
 //
 //  1. 41 bits timestamp
@@ -103,4 +105,9 @@ func (c *IDConstructor) GenID(timestamp, nodeID, stepCnt int64) (SID, error) {
 
 	newSnowflakeID := SID(maskedTimestamp | maskedNodeID | maskedStepCnt)
 	return newSnowflakeID, nil
+}
+
+// GetMaxStep return the maximum stepCnt allow in a millisecond
+func (c *IDConstructor) GetMaxStep() int64 {
+	return c.stepMax
 }
