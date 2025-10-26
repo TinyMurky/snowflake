@@ -1,6 +1,7 @@
 package snowflake
 
 import (
+	"errors"
 	"fmt"
 	"testing"
 	"testing/synctest"
@@ -68,22 +69,23 @@ func assertStepCover0ToMaxStep(t testing.TB, results []result, maxStep int64) {
 			t.Fatal("should not wait next step")
 		}
 
-		if res.step < 0 || res.step >= maxStep {
-			t.Fatalf("step out of range: %d (expect 0..%d)", res.step, maxStep-1)
+		if res.step < 0 || res.step > maxStep {
+			t.Fatalf("step out of range: %d (expect 0..%d)", res.step, maxStep)
 		}
 
 		seen[res.step] = true
 	}
 
-	if len(seen) != int(maxStep) {
-		t.Fatalf("unique success steps=%d, want %d", len(seen), maxStep)
+	expected := int(maxStep) + 1
+	if len(seen) != expected {
+		t.Fatalf("unique success steps=%d, want %d", len(seen), expected)
 	}
 }
 
 func TestAtomicResolver_ConcurrentSameMs(t *testing.T) {
 	const (
 		n             = 32
-		maxStep int64 = 8
+		maxStep int64 = 7
 		ms      int64 = 999
 	)
 
@@ -91,7 +93,8 @@ func TestAtomicResolver_ConcurrentSameMs(t *testing.T) {
 		msCh := make(chan int64)
 		resultCh := make(chan result, n)
 
-		resolver := NewAtomicResolver(maxStep)
+		resolver, err := NewAtomicResolver(maxStep)
+		AssertNoError(t, err)
 
 		startWorker(t, n, resolver, msCh, resultCh)
 
@@ -109,9 +112,9 @@ func TestAtomicResolver_ConcurrentSameMs(t *testing.T) {
 
 		synctest.Wait()
 
-		assertStepCover0ToMaxStep(t, results[:maxStep], maxStep)
+		assertStepCover0ToMaxStep(t, results[:maxStep+1], maxStep)
 
-		for _, res := range results[maxStep:] {
+		for _, res := range results[maxStep+1:] {
 			if !res.waitNextRound {
 				t.Error("expect waitNextRound be true, got false")
 			}
@@ -122,13 +125,14 @@ func TestAtomicResolver_ConcurrentSameMs(t *testing.T) {
 func TestAtomicResolver_ConcurrentToNextMs(t *testing.T) {
 	synctest.Test(t, func(*testing.T) {
 		const (
-			maxStep int64 = 2
+			maxStep int64 = 1
 		)
 
 		msCh := make(chan int64)
 		resultCh := make(chan result, 4)
 
-		resolver := NewAtomicResolver(maxStep)
+		resolver, err := NewAtomicResolver(maxStep)
+		AssertNoError(t, err)
 
 		startWorker(t, 2, resolver, msCh, resultCh)
 
@@ -159,10 +163,9 @@ func TestAtomicResolver_ConcurrentToNextMs(t *testing.T) {
 
 func TestAtomicResolverGetNextStep(t *testing.T) {
 	t.Run("should get next step if resolver is in same millisecond", func(t *testing.T) {
-		var maxStep int64 = 3
-		resolver := AtomicResolver{
-			MaxStep: maxStep,
-		}
+		const maxStep int64 = 3
+		resolver, err := NewAtomicResolver(maxStep)
+		AssertNoError(t, err)
 
 		type testCase struct {
 			ms            int64
@@ -173,12 +176,22 @@ func TestAtomicResolverGetNextStep(t *testing.T) {
 		testCases := []testCase{
 			{
 				ms:            0,
+				step:          0,
+				waitNextRound: false,
+			},
+			{
+				ms:            0,
 				step:          1,
 				waitNextRound: false,
 			},
 			{
 				ms:            0,
 				step:          2,
+				waitNextRound: false,
+			},
+			{
+				ms:            0,
+				step:          3,
 				waitNextRound: false,
 			},
 			{
@@ -205,5 +218,28 @@ func TestAtomicResolverGetNextStep(t *testing.T) {
 
 			})
 		}
+	})
+
+	t.Run("should report clock moving backwards", func(t *testing.T) {
+		resolver, err := NewAtomicResolver(1)
+		AssertNoError(t, err)
+
+		step, wait, err := resolver.GetNextStep(10)
+		AssertNoError(t, err)
+		AssertEqual(t, step, int64(0))
+		AssertEqual(t, wait, false)
+
+		_, wait, err = resolver.GetNextStep(5)
+
+		if !wait {
+			t.Fatal("expected to wait after clock regression")
+		}
+
+		var clockErr *ClockBackwardError
+		if !errors.As(err, &clockErr) {
+			t.Fatalf("expect ClockBackwardError, got %v", err)
+		}
+
+		AssertEqual(t, clockErr.LastMs, int64(10))
 	})
 }
