@@ -76,7 +76,7 @@ func assertStepCover0ToMaxStep(t testing.TB, results []result, maxStep int64) {
 		seen[res.step] = true
 	}
 
-	expected := int(maxStep) + 1
+	expected := int(maxStep) + 1 // form 0 to maxStep should all be in the outputs
 	if len(seen) != expected {
 		t.Fatalf("unique success steps=%d, want %d", len(seen), expected)
 	}
@@ -84,7 +84,7 @@ func assertStepCover0ToMaxStep(t testing.TB, results []result, maxStep int64) {
 
 func TestAtomicResolver_ConcurrentSameMs(t *testing.T) {
 	const (
-		n             = 32
+		n             = 32 // lower than 8 will get error
 		maxStep int64 = 7
 		ms      int64 = 999
 	)

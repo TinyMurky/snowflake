@@ -102,3 +102,10 @@ go test ./...
 ## Contributing 貢獻
 - **English:** Issues and pull requests are welcome. Please accompany new behaviour with tests and update both language sections of the README when documentation changes.
 - **中文:** 歡迎提出 Issue 與 PR。新增功能請附上對應測試，並更新 README 的中英文段落。
+
+## How to open documentation
+
+1. install pkgsite
+```
+go install golang.org/x/pkgsite/cmd/pkgsite@latest
+```

@@ -74,6 +74,7 @@ func NewAtomicResolver(maxStep int64) (*AtomicResolver, error) {
 }
 
 // GetNextStep implements StepResolver.
+// Counter start at sequence 0
 //
 // It returns:
 //  1. The sequence number for the requested millisecond.
@@ -95,9 +96,10 @@ func (r *AtomicResolver) GetNextStep(ms int64) (int64, bool, error) {
 			return 0, true, &ClockBackwardError{LastMs: lastMs}
 
 		case ms > lastMs:
-			// First caller for a newer millisecond obtains sequence 0.
+			// Next sequence will be 1
 			nextState := packResolverState(ms, 1, r.countBits, r.countMask)
 			if r.state.CompareAndSwap(current, nextState) {
+				// First caller for a newer millisecond obtains sequence 0.
 				return 0, false, nil
 			}
 
