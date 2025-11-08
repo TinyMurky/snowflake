@@ -1,5 +1,16 @@
 # Snowflake ID Generator 雪花識別碼套件
 
+## Credits
+
+This project was inspired by and built upon several other repositories (mention in Reference Part below).  
+I also used OpenAI Codex to help generate and refine parts of the code.
+
+## Reference
+
+- [godruoyi/go-snowflake](https://github.com/godruoyi/go-snowflake)
+- [bwmarrin/snowflake](https://github.com/bwmarrin/snowflake)
+
+
 ## Overview 概述
 - **English:** This package provides a lock-free implementation of Twitter's Snowflake ID algorithm for Go. It focuses on predictable latency, monotonic identifiers, and flexible encoding options. The generator allows you to tune node and sequence bit widths and to choose a custom epoch while keeping the classic 64-bit layout.
 - **中文:** 這個套件在 Go 中實作 Twitter Snowflake 演算法，採無鎖設計以降低延遲並確保遞增的識別碼。使用者可以調整節點與序列的位元數，指定自訂的時間起點（Epoch），並享有多種編碼格式。
