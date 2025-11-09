@@ -66,7 +66,7 @@ func NewAtomicResolver(maxStep int64) (*AtomicResolver, error) {
 		countMask: countMask,
 	}
 
-	// Initialise the state to millisecond -1 so that the first call (no matter
+	// Initializes the state to millisecond -1 so that the first call (no matter
 	// which millisecond) is always considered to be newer.
 	r.state.Store(packResolverState(-1, 0, countBits, countMask))
 

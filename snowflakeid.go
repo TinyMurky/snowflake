@@ -95,7 +95,7 @@ func encodeBaseN(v uint64, alphabet string, zeroCh byte) (string, error) {
 
 	// log_58(2^63) = 10.75...
 	// log_62(2^63) = 10.58...
-	// use 11 bytes can garantee no reallocate
+	// use 11 bytes can guarantee no reallocate
 	buf := make([]byte, 0, 11)
 	for v > 0 {
 		rem := v % uint64(base)
